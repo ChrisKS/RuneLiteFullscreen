@@ -1,14 +1,26 @@
 package com.centeredui;
 
 import com.google.inject.Provides;
+import java.awt.Canvas;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Frame;
 import java.awt.Rectangle;
+import java.awt.Window;
+import java.awt.event.WindowEvent;
+import java.awt.event.WindowStateListener;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -20,6 +32,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ContainableFrame;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
@@ -86,6 +99,13 @@ public class CenteredUiPlugin extends Plugin
 	/** The UI box in canvas coordinates; empty while the plugin is not changing anything. */
 	private final Rectangle box = new Rectangle();
 
+	// Window handling; only touched on the Swing event thread.
+	private JFrame frame;
+	/** RuneLite's panel holding the game; its minimum size sets the window's minimum size. */
+	private Component gamePanel;
+	private Dimension gamePanelOriginalMinimum;
+	private final WindowStateListener windowStateListener = this::onWindowStateChanged;
+
 	@Provides
 	CenteredUiConfig provideConfig(ConfigManager configManager)
 	{
@@ -96,6 +116,7 @@ public class CenteredUiPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
+		SwingUtilities.invokeLater(this::applyMinimumSize);
 	}
 
 	@Override
@@ -103,6 +124,7 @@ public class CenteredUiPlugin extends Plugin
 	{
 		overlayManager.remove(overlay);
 		clientThread.invoke(this::restore);
+		SwingUtilities.invokeLater(this::detachWindow);
 	}
 
 	Rectangle getBox()
@@ -118,13 +140,29 @@ public class CenteredUiPlugin extends Plugin
 			return;
 		}
 
-		if (CenteredUiConfig.CAPTURE.equals(event.getKey()) && config.captureSize())
+		String key = event.getKey();
+		if (CenteredUiConfig.WIDTH.equals(key) || CenteredUiConfig.HEIGHT.equals(key) || CenteredUiConfig.MINIMUM_SIZE.equals(key))
+		{
+			SwingUtilities.invokeLater(this::applyMinimumSize);
+		}
+
+		if (CenteredUiConfig.CAPTURE.equals(key) && config.captureSize())
 		{
 			clientThread.invoke(() ->
 			{
 				captureWindowSize();
 				configManager.setConfiguration(CenteredUiConfig.GROUP, CenteredUiConfig.CAPTURE, false);
 			});
+		}
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		// In case the window wasn't ready when the plugin started.
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.LOGGED_IN)
+		{
+			SwingUtilities.invokeLater(this::applyMinimumSize);
 		}
 	}
 
@@ -328,6 +366,115 @@ public class CenteredUiPlugin extends Plugin
 		sizeStates.clear();
 		forced.clear();
 		activeGameframe = -1;
+	}
+
+	/** Finds the RuneLite window and the panel the game sits in. Swing thread only. */
+	private boolean attachWindow()
+	{
+		if (gamePanel != null)
+		{
+			return true;
+		}
+
+		Canvas canvas = client.getCanvas();
+		Window window = canvas == null ? null : SwingUtilities.getWindowAncestor(canvas);
+		if (!(window instanceof JFrame))
+		{
+			return false;
+		}
+
+		// The game panel is the canvas's ancestor that sits directly in the window's content pane.
+		Container contentPane = ((JFrame) window).getContentPane();
+		Component c = canvas;
+		while (c != null && c.getParent() != contentPane)
+		{
+			c = c.getParent();
+		}
+		if (c == null)
+		{
+			return false;
+		}
+
+		frame = (JFrame) window;
+		gamePanel = c;
+		gamePanelOriginalMinimum = new Dimension(c.getMinimumSize());
+		frame.addWindowStateListener(windowStateListener);
+		return true;
+	}
+
+	private void detachWindow()
+	{
+		if (gamePanel == null)
+		{
+			return;
+		}
+
+		frame.removeWindowStateListener(windowStateListener);
+		setGamePanelMinimum(gamePanelOriginalMinimum);
+		frame = null;
+		gamePanel = null;
+	}
+
+	/** Sets or clears the "box is minimum window size" limit. Swing thread only. */
+	private void applyMinimumSize()
+	{
+		if (!attachWindow())
+		{
+			return;
+		}
+
+		Dimension min = gamePanelOriginalMinimum;
+		if (config.minimumSize() && config.width() > 0 && config.height() > 0)
+		{
+			min = new Dimension(Math.max(min.width, config.width()), Math.max(min.height, config.height()));
+		}
+		setGamePanelMinimum(min);
+	}
+
+	private void setGamePanelMinimum(Dimension min)
+	{
+		if (min.equals(gamePanel.getMinimumSize()))
+		{
+			return;
+		}
+
+		gamePanel.setMinimumSize(min);
+		if (frame instanceof ContainableFrame)
+		{
+			// Recomputes the window's minimum from the panels, growing the window if it's now too small.
+			((ContainableFrame) frame).revalidateMinimumSize();
+		}
+		frame.revalidate();
+	}
+
+	private void onWindowStateChanged(WindowEvent e)
+	{
+		boolean wasMaximized = (e.getOldState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH;
+		boolean isMaximized = (e.getNewState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH;
+		if (wasMaximized && !isMaximized && config.restoreToBox())
+		{
+			// Let the window finish restoring first, then size it so the game area is the box.
+			SwingUtilities.invokeLater(this::resizeWindowToBox);
+		}
+	}
+
+	private void resizeWindowToBox()
+	{
+		int w = config.width();
+		int h = config.height();
+		if (gamePanel == null || w <= 0 || h <= 0 || (frame.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0)
+		{
+			return;
+		}
+
+		// The window's extra size (title bar, borders, sidebar) stays the same; only the game area changes.
+		int dw = w - gamePanel.getWidth();
+		int dh = h - gamePanel.getHeight();
+		if (dw != 0 || dh != 0)
+		{
+			log.debug("Resizing window so the game area is {}x{}", w, h);
+			frame.setSize(frame.getWidth() + dw, frame.getHeight() + dh);
+		}
 	}
 
 	/**

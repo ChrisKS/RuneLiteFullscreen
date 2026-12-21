@@ -8,7 +8,10 @@ A RuneLite plugin for resizable mode. The 3D game view fills a maximized or full
 2. With the window at the size you like the UI at, turn the plugin on. That size is stored as the UI box. Or tick **Use current window size** later, or type a width and height.
 3. Maximize the window, or turn on RuneLite's fullscreen.
 
-**Show border** draws an outline around the UI box.
+Other settings:
+- **Box is minimum window size**: the window can't be made smaller than the UI box.
+- **Un-maximize to box size** (on by default): leaving maximized sizes the window so the game area is exactly the UI box.
+- **Show border**: draws an outline around the UI box.
 
 ## Known limits
 

@@ -15,6 +15,7 @@ public interface CenteredUiConfig extends Config
 	String WIDTH = "width";
 	String HEIGHT = "height";
 	String CAPTURE = "captureSize";
+	String MINIMUM_SIZE = "minimumSize";
 
 	@ConfigItem(
 		keyName = WIDTH,
@@ -54,10 +55,32 @@ public interface CenteredUiConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = MINIMUM_SIZE,
+		name = "Box is minimum window size",
+		description = "Stop the window from being made smaller than the UI box",
+		position = 3
+	)
+	default boolean minimumSize()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "restoreToBox",
+		name = "Un-maximize to box size",
+		description = "When the window leaves maximized, size it so the game area is exactly the UI box",
+		position = 4
+	)
+	default boolean restoreToBox()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showBorder",
 		name = "Show border",
 		description = "Draw an outline around the UI box",
-		position = 3
+		position = 5
 	)
 	default boolean showBorder()
 	{
@@ -69,7 +92,7 @@ public interface CenteredUiConfig extends Config
 		keyName = "borderColor",
 		name = "Border color",
 		description = "Color of the UI box outline",
-		position = 4
+		position = 6
 	)
 	default Color borderColor()
 	{
