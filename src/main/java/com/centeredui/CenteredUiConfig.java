@@ -14,13 +14,12 @@ public interface CenteredUiConfig extends Config
 	String GROUP = "centered-ui";
 	String WIDTH = "width";
 	String HEIGHT = "height";
-	String CAPTURE = "captureSize";
 	String MINIMUM_SIZE = "minimumSize";
 
 	@ConfigItem(
 		keyName = WIDTH,
 		name = "UI box width",
-		description = "Width of the box the interface is laid out in. 0 = take the window size the first time the plugin runs.",
+		description = "Width of the box the interface is laid out in. Starts as the window size when the plugin is first turned on. Set to 0 to take the current window size again.",
 		position = 0
 	)
 	@Range(max = 10000)
@@ -33,7 +32,7 @@ public interface CenteredUiConfig extends Config
 	@ConfigItem(
 		keyName = HEIGHT,
 		name = "UI box height",
-		description = "Height of the box the interface is laid out in. 0 = take the window size the first time the plugin runs.",
+		description = "Height of the box the interface is laid out in. Starts as the window size when the plugin is first turned on. Set to 0 to take the current window size again.",
 		position = 1
 	)
 	@Range(max = 10000)
@@ -41,17 +40,6 @@ public interface CenteredUiConfig extends Config
 	default int height()
 	{
 		return 0;
-	}
-
-	@ConfigItem(
-		keyName = CAPTURE,
-		name = "Use current window size",
-		description = "Click (tick or untick) while the window is at the size you want the UI box to be. Does nothing while maximized.",
-		position = 2
-	)
-	default boolean captureSize()
-	{
-		return false;
 	}
 
 	@ConfigItem(

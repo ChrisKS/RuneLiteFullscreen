@@ -157,19 +157,6 @@ public class CenteredUiPlugin extends Plugin
 		{
 			SwingUtilities.invokeLater(this::applyMinimumSize);
 		}
-
-		// Any click on the checkbox, tick or untick, records the size. (Unticking it in code
-		// doesn't refresh the settings panel, so it's not used as a one-shot.)
-		if (CenteredUiConfig.CAPTURE.equals(key))
-		{
-			JFrame f = frame;
-			if (f != null && (f.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH)
-			{
-				log.debug("Not capturing the UI box size while maximized");
-				return;
-			}
-			clientThread.invoke(this::captureWindowSize);
-		}
 	}
 
 	@Subscribe
@@ -241,8 +228,13 @@ public class CenteredUiPlugin extends Plugin
 
 		if (config.width() <= 0 || config.height() <= 0)
 		{
-			// First run: remember the current (windowed) size as the UI box.
-			captureWindowSize();
+			// First run (or set to 0): remember the current window size as the UI box.
+			// Wait while maximized, so the box isn't set to the whole screen.
+			JFrame f = frame;
+			if (f == null || (f.getExtendedState() & Frame.MAXIMIZED_BOTH) != Frame.MAXIMIZED_BOTH)
+			{
+				captureWindowSize();
+			}
 			return;
 		}
 
