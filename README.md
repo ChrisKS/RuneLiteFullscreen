@@ -11,6 +11,7 @@ A RuneLite plugin for resizable mode. The 3D game view fills a maximized or full
 Other settings:
 - **Box is minimum window size**: the window can't be made smaller than the UI box.
 - **Un-maximize to box size** (on by default): leaving maximized sizes the window so the game area is exactly the UI box.
+- **Dim outside box** / **Dim color**: shades the game view outside the UI box with a color of your choice; the color's alpha sets how dark.
 - **Show border**: draws an outline around the UI box.
 
 ## Known limits

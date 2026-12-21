@@ -77,10 +77,33 @@ public interface CenteredUiConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "dimOutside",
+		name = "Dim outside box",
+		description = "Shade the game view outside the UI box",
+		position = 5
+	)
+	default boolean dimOutside()
+	{
+		return false;
+	}
+
+	@Alpha
+	@ConfigItem(
+		keyName = "dimColor",
+		name = "Dim color",
+		description = "Color used outside the UI box; the alpha sets how strong it is",
+		position = 6
+	)
+	default Color dimColor()
+	{
+		return new Color(0, 0, 0, 120);
+	}
+
+	@ConfigItem(
 		keyName = "showBorder",
 		name = "Show border",
 		description = "Draw an outline around the UI box",
-		position = 5
+		position = 7
 	)
 	default boolean showBorder()
 	{
@@ -92,7 +115,7 @@ public interface CenteredUiConfig extends Config
 		keyName = "borderColor",
 		name = "Border color",
 		description = "Color of the UI box outline",
-		position = 6
+		position = 8
 	)
 	default Color borderColor()
 	{
