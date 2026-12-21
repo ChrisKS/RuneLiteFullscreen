@@ -8,6 +8,9 @@ import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.Rectangle;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.ComponentListener;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowStateListener;
 import java.util.HashMap;
@@ -105,6 +108,15 @@ public class CenteredUiPlugin extends Plugin
 	private Component gamePanel;
 	private Dimension gamePanelOriginalMinimum;
 	private final WindowStateListener windowStateListener = this::onWindowStateChanged;
+	private final ComponentListener windowResizeListener = new ComponentAdapter()
+	{
+		@Override
+		public void componentResized(ComponentEvent e)
+		{
+			// A fast drag can take the window below its minimum size; put it back after the drag step.
+			SwingUtilities.invokeLater(CenteredUiPlugin.this::enforceMinimumSize);
+		}
+	};
 
 	@Provides
 	CenteredUiConfig provideConfig(ConfigManager configManager)
@@ -146,13 +158,17 @@ public class CenteredUiPlugin extends Plugin
 			SwingUtilities.invokeLater(this::applyMinimumSize);
 		}
 
-		if (CenteredUiConfig.CAPTURE.equals(key) && config.captureSize())
+		// Any click on the checkbox, tick or untick, records the size. (Unticking it in code
+		// doesn't refresh the settings panel, so it's not used as a one-shot.)
+		if (CenteredUiConfig.CAPTURE.equals(key))
 		{
-			clientThread.invoke(() ->
+			JFrame f = frame;
+			if (f != null && (f.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH)
 			{
-				captureWindowSize();
-				configManager.setConfiguration(CenteredUiConfig.GROUP, CenteredUiConfig.CAPTURE, false);
-			});
+				log.debug("Not capturing the UI box size while maximized");
+				return;
+			}
+			clientThread.invoke(this::captureWindowSize);
 		}
 	}
 
@@ -399,6 +415,7 @@ public class CenteredUiPlugin extends Plugin
 		gamePanel = c;
 		gamePanelOriginalMinimum = new Dimension(c.getMinimumSize());
 		frame.addWindowStateListener(windowStateListener);
+		frame.addComponentListener(windowResizeListener);
 		return true;
 	}
 
@@ -410,6 +427,7 @@ public class CenteredUiPlugin extends Plugin
 		}
 
 		frame.removeWindowStateListener(windowStateListener);
+		frame.removeComponentListener(windowResizeListener);
 		setGamePanelMinimum(gamePanelOriginalMinimum);
 		frame = null;
 		gamePanel = null;
@@ -445,6 +463,23 @@ public class CenteredUiPlugin extends Plugin
 			((ContainableFrame) frame).revalidateMinimumSize();
 		}
 		frame.revalidate();
+	}
+
+	private void enforceMinimumSize()
+	{
+		if (frame == null || !config.minimumSize() || (frame.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0)
+		{
+			return;
+		}
+
+		Dimension min = frame.getMinimumSize();
+		int w = Math.max(frame.getWidth(), min.width);
+		int h = Math.max(frame.getHeight(), min.height);
+		if (w != frame.getWidth() || h != frame.getHeight())
+		{
+			log.debug("Window was below its minimum size, resizing to {}x{}", w, h);
+			frame.setSize(w, h);
+		}
 	}
 
 	private void onWindowStateChanged(WindowEvent e)

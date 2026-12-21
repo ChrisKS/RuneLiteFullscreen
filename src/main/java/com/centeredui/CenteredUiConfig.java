@@ -46,7 +46,7 @@ public interface CenteredUiConfig extends Config
 	@ConfigItem(
 		keyName = CAPTURE,
 		name = "Use current window size",
-		description = "Tick while the window is at the size you want the UI box to be (un-maximize first). Unticks itself.",
+		description = "Click (tick or untick) while the window is at the size you want the UI box to be. Does nothing while maximized.",
 		position = 2
 	)
 	default boolean captureSize()

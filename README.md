@@ -5,7 +5,7 @@ A RuneLite plugin for resizable mode. The 3D game view fills a maximized or full
 ## Use
 
 1. Set the in-game layout to **Resizable – Classic** or **Resizable – Modern**.
-2. With the window at the size you like the UI at, turn the plugin on. That size is stored as the UI box. Or tick **Use current window size** later, or type a width and height.
+2. With the window at the size you like the UI at, turn the plugin on. That size is stored as the UI box. Or click **Use current window size** later (tick or untick, either works), or type a width and height.
 3. Maximize the window, or turn on RuneLite's fullscreen.
 
 Other settings:
