@@ -2,6 +2,20 @@
 
 A RuneLite plugin for resizable mode. The 3D game view fills a maximized or fullscreen window, and the interface (minimap, chatbox, inventory, HUD, bank and other pop-ups) stays laid out as if the window were still its smaller size, centered on the screen.
 
+## What it looks like
+
+**Windowed:** the layout you're used to.
+
+![Windowed client](docs/windowed.jpg)
+
+**Maximized without the plugin:** you see more of the world, but the interface is pushed out to the screen edges.
+
+![Maximized, plugin off](docs/maximized-plugin-off.jpg)
+
+**Maximized with Centered UI:** you see the same amount of the world, but the interface stays where it was in the windowed layout, centered on the screen. Here the area outside the box is dimmed slightly and the box has a faint border.
+
+![Maximized, plugin on](docs/maximized-plugin-on.jpg)
+
 ## Use
 
 1. Set the in-game layout to **Resizable – Classic** or **Resizable – Modern**.
