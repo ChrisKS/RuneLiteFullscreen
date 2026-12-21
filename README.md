@@ -1,0 +1,24 @@
+# Centered UI
+
+A RuneLite plugin for resizable mode. The 3D game view fills a maximized or fullscreen window, and the interface (minimap, chatbox, inventory, HUD, bank and other pop-ups) stays laid out as if the window were still its smaller size, centered on the screen.
+
+## Use
+
+1. Set the in-game layout to **Resizable – Classic** or **Resizable – Modern**.
+2. With the window at the size you like the UI at, turn the plugin on. That size is stored as the UI box. Or tick **Use current window size** later, or type a width and height.
+3. Maximize the window, or turn on RuneLite's fullscreen.
+
+**Show border** draws an outline around the UI box.
+
+## Known limits
+
+- If you've Alt-dragged the chatbox, inventory or minimap with RuneLite, reset them (Alt + right-click → Reset) or they will fight this plugin.
+- RuneLite's own overlays (infoboxes, XP tracker, etc.) still anchor to the screen corners.
+- Full-screen effects that live inside the HUD layers (some area tints, dimmed modal backgrounds) only cover the UI box.
+- In Resizable – Modern, the game decides whether to stack the side panel above the tab bar using the real window width, not the box width.
+
+## Run from source
+
+```
+./gradlew run
+```
